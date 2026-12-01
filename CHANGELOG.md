@@ -9,7 +9,9 @@ number and one changelog, because every change lands in all three.
 - `download` (Julia: `download_distribution`; R: `de_download`) into a directory could write
   outside it: a URL ending in an encoded `../` (`..%2F`), or a Content-Disposition header naming
   `../x` or an absolute path, was used as the file name. The name is now the last path segment
-  after decoding, and `.`, `..` and empty names become `download`.
+  after decoding, and `.`, `..` and empty names become `download`. A `:` becomes `_`, so a
+  drive-relative name (`C:x.csv`) or an alternate data stream (`x.csv:y`) cannot escape on
+  Windows.
 - Julia and R now name the file from the server's Content-Disposition header and the URL after
   redirects, as Python already did. Python no longer keeps trailing header parameters
   (`filename="a.csv"; size=123`) in the name, and reads `filename*` (RFC 6266) first.

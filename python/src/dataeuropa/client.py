@@ -480,8 +480,9 @@ def _file_name(url: str | None, content_disposition: str | None = None) -> str:
     Takes ``filename*`` (RFC 6266, percent-encoded UTF-8) or ``filename`` from a
     Content-Disposition header, else the last segment of the URL path, percent-decoded. Only the
     part after the last ``/`` or ``\`` is kept, after decoding, so the name cannot leave the
-    destination folder. Control characters and surrounding spaces are dropped; an empty name,
-    ``.`` or ``..`` becomes ``download``.
+    destination folder, and ``:`` becomes ``_`` (on Windows ``C:x.csv`` is relative to drive C,
+    and ``x.csv:y`` writes an alternate data stream). Control characters and surrounding spaces
+    are dropped; an empty name, ``.`` or ``..`` becomes ``download``.
     """
     import re
     from urllib.parse import unquote, urlparse
@@ -494,7 +495,7 @@ def _file_name(url: str | None, content_disposition: str | None = None) -> str:
         name = params.get("filename", "")
     if not name and url:
         name = unquote(urlparse(url).path.rsplit("/", 1)[-1], encoding="utf-8", errors="replace")
-    name = re.split(r"[/\\]", name)[-1]
+    name = re.split(r"[/\\]", name)[-1].replace(":", "_")
     name = "".join(ch for ch in name if ch.isprintable()).strip()
     return "download" if name in ("", ".", "..") else name
 

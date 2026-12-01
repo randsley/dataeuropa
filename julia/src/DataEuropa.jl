@@ -480,8 +480,9 @@ const _CD_PARAM = r"(?:^|;)\s*(filename\*?)\s*=\s*(\"[^\"]*\"|[^;]*)"i
 # The local file name for a download: never a path, never empty. Takes `filename*` (RFC 6266,
 # percent-encoded UTF-8) or `filename` from a Content-Disposition header, else the last segment of
 # the URL path, percent-decoded. Only the part after the last `/` or `\` is kept, after decoding,
-# so the name cannot leave the destination folder. Control characters and surrounding spaces are
-# dropped; an empty name, `.` or `..` becomes `download`.
+# so the name cannot leave the destination folder, and `:` becomes `_` (on Windows `C:x.csv` is
+# relative to drive C, and `x.csv:y` writes an alternate data stream). Control characters and
+# surrounding spaces are dropped; an empty name, `.` or `..` becomes `download`.
 function _file_name(url, content_disposition=nothing)
     params = Dict{String,String}()
     for m in eachmatch(_CD_PARAM, something(content_disposition, ""))
@@ -495,7 +496,7 @@ function _file_name(url, content_disposition=nothing)
         p = replace(String(url), r"[?#].*$"s => "", r"^[A-Za-z][A-Za-z0-9+.-]*://[^/]*" => "")
         name = HTTP.URIs.unescapeuri(String(last(split(p, '/'))))
     end
-    name = strip(filter(isprint, String(last(split(name, r"[/\\]")))))
+    name = strip(filter(isprint, replace(String(last(split(name, r"[/\\]"))), ':' => '_')))
     return name in ("", ".", "..") ? "download" : String(name)
 end
 

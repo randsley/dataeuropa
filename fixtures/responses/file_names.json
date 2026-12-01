@@ -21,6 +21,9 @@
   {"url": "https://example.org/data.csv", "content_disposition": "inline"},
   {"url": "https://example.org/data.csv", "content_disposition": "attachment; filename=\"\""},
   {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"  spaced.csv  \""},
-  {"url": "https://example.org/files/tab%09name.csv", "content_disposition": null}
+  {"url": "https://example.org/files/tab%09name.csv", "content_disposition": null},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"C:evil.csv\""},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"data.csv:stream\""},
+  {"url": "https://example.org/files/C%3Aevil.csv", "content_disposition": null}
  ]
 }

@@ -456,8 +456,9 @@ too_large <- function(url, max_bytes)
 # The local file name for a download: never a path, never empty. Takes `filename*` (RFC 6266,
 # percent-encoded UTF-8) or `filename` from a Content-Disposition header, else the last segment of
 # the URL path, percent-decoded. Only the part after the last `/` or `\` is kept, after decoding,
-# so the name cannot leave the destination folder. Control characters and surrounding spaces are
-# dropped; an empty name, `.` or `..` becomes `download`.
+# so the name cannot leave the destination folder, and `:` becomes `_` (on Windows `C:x.csv` is
+# relative to drive C, and `x.csv:y` writes an alternate data stream). Control characters and
+# surrounding spaces are dropped; an empty name, `.` or `..` becomes `download`.
 de_file_name <- function(url, content_disposition = NULL) {
   cd <- if (is.null(content_disposition) || is.na(content_disposition)) "" else content_disposition
   # A filename or filename* parameter: quoted, or up to the next ";".
@@ -476,7 +477,7 @@ de_file_name <- function(url, content_disposition = NULL) {
     p <- sub("^[A-Za-z][A-Za-z0-9+.-]*://[^/]*", "", sub("[?#].*$", "", url))
     name <- decode(sub("^.*/", "", p))
   }
-  name <- trimws(gsub("[[:cntrl:]]", "", sub("^.*[/\\\\]", "", name)))
+  name <- trimws(gsub("[[:cntrl:]]", "", gsub(":", "_", sub("^.*[/\\\\]", "", name), fixed = TRUE)))
   if (name %in% c("", ".", "..")) "download" else name
 }
 
