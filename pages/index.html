@@ -200,13 +200,14 @@
 
   <section aria-labelledby="install">
     <h2 id="install">Install</h2>
-    <p>Not yet on PyPI, the Julia registry or CRAN; install from GitHub for now.</p>
+    <p>Python from PyPI, Julia from the General registry, R from R-universe (CRAN submission pending).</p>
     <div class="lines install">
       <div class="line" data-lang="python"><span class="lang">Python</span><pre><code>pip install <span class="s">"dataeuropa[pandas]"</span></code></pre></div>
-      <div class="line" data-lang="julia"><span class="lang">Julia</span><pre><code>using Pkg; Pkg.add(url=<span class="s">"https://github.com/randsley/dataeuropa"</span>, subdir=<span class="s">"julia"</span>)</code></pre></div>
-      <div class="line" data-lang="r"><span class="lang">R</span><pre><code>remotes::install_github(<span class="s">"randsley/dataeuropa"</span>, subdir = <span class="s">"r"</span>)</code></pre></div>
+      <div class="line" data-lang="julia"><span class="lang">Julia</span><pre><code>using Pkg; Pkg.add(<span class="s">"DataEuropa"</span>)</code></pre></div>
+      <div class="line" data-lang="r"><span class="lang">R</span><pre><code>install.packages(<span class="s">"dataeuropa"</span>, repos = c(<span class="s">"https://randsley.r-universe.dev"</span>, <span class="s">"https://cloud.r-project.org"</span>))</code></pre></div>
     </div>
-    <p style="margin-top:14px">Then <code>import dataeuropa as de</code>, <code>using DataEuropa</code> or <code>library(dataeuropa)</code>.</p>
+    <p style="margin-top:14px">In Python, pandas is required for data frames and for <code>load_distribution</code>; without it (<code>pip install dataeuropa</code>), the other functions return lists of dicts.</p>
+    <p>Then <code>import dataeuropa as de</code>, <code>using DataEuropa</code> or <code>library(dataeuropa)</code>.</p>
   </section>
 
   <section aria-labelledby="functions">

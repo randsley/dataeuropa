@@ -19,8 +19,9 @@ Equivalent clients with the same verbs exist for [Julia](https://randsley.github
 pip install "dataeuropa[pandas]"
 ```
 
-`requests` is the only required dependency. With `pandas` installed, table-returning functions
-give a `DataFrame`; without it they return a list of dicts.
+`requests` is the only required dependency. pandas is required for data frames and for
+`load_distribution`; without it (`pip install dataeuropa`), the other functions return lists
+of dicts.
 
 ## Thirty-second tour
 

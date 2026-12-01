@@ -18,7 +18,7 @@ and [R](https://randsley.github.io/dataeuropa/r/).
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/randsley/dataeuropa", subdir="julia")
+Pkg.add("DataEuropa")
 ```
 
 ## Thirty-second tour
