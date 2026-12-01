@@ -86,7 +86,7 @@ function _read_sql(src, sql)
     end
     g = findfirst(n -> nonmissingtype(eltype(df[!, n])) <: AG.AbstractGeometry, names(df))
     g === nothing && return df
-    g == "geometry" || rename!(df, g => "geometry")
+    names(df)[g] == "geometry" || rename!(df, g => "geometry")
     for (key, value) in ("crs" => crs, "geometrycolumns" => (:geometry,),
                          "GEOINTERFACE:crs" => crs, "GEOINTERFACE:geometrycolumns" => (:geometry,))
         metadata!(df, key, value; style=:note)

@@ -45,6 +45,7 @@ run_case <- function(case) {
     }, error = function(e) "error"))),
     distribution_kind = list(values = lapply(data, function(r)
       dataeuropa:::de_distribution_kind(r$format, r$media_type, r$url, r$download_url))),
+    file_name = list(values = lapply(data, function(r) dataeuropa:::de_file_name(r$url, r$content_disposition))),
     range_validator = list(values = lapply(data, function(r) dataeuropa:::de_range_validator(r$etag, r$last_modified))),
     resume_action = list(values = lapply(data, function(r)
       dataeuropa:::de_resume_action(r$status, r$content_range, r$offset))),

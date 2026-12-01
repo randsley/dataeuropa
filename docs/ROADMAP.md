@@ -7,7 +7,7 @@ Suggested order: phase 1, then `load_distribution` and caching from phase 2, the
 ## 1. Make it trustworthy
 - [x] CI on GitHub Actions for all three languages: offline tests on every push, live tests on a weekly schedule.
 - [x] Recorded fixtures (real API responses saved as JSON) for the offline tests: `fixtures/`.
-- [x] Shared conformance suite: the same fixtures must produce the same table in Python, Julia and R (17 cases in `fixtures/cases.json`).
+- [x] Shared conformance suite: the same fixtures must produce the same table in Python, Julia and R (49 cases in `fixtures/cases.json`).
 - [x] API-drift check: compare the live API against the published OpenAPI spec (`https://data.europa.eu/api/hub/search/openapi.yaml`) on a schedule. `tools/check_api.py`, weekly in `.github/workflows/api-check.yml`; the spec does not describe responses, so response fields are checked against live data.
 - [x] Run Julia `Pkg.test()` on a normal machine (the registry error was a wrong `Test` UUID in `julia/test/Project.toml`; fixed).
 - [x] Verify that `bbox` actually filters results. It does (overlap match), but drops datasets without a spatial extent (~47%); now validated client-side and documented.
@@ -29,10 +29,10 @@ Suggested order: phase 1, then `load_distribution` and caching from phase 2, the
 - [ ] Dump support: one-off converter from the full metadata dump to Parquet or DuckDB (see `metadata-dump.md`); keep it an optional helper, not a core dependency.
 
 ## 4. Make it adoptable
-- [ ] Docs sites (mkdocs, Documenter.jl, pkgdown) with the same worked examples in all three languages; notebooks as examples. Sites live at https://randsley.github.io/dataeuropa/ (home, getting started, worked examples, reference); notebooks still to do.
-- [ ] Releases: PyPI, Julia General registry, r-universe first, CRAN later.
+- [x] Docs sites (mkdocs, Documenter.jl, pkgdown) with the same worked examples in all three languages; notebooks as examples. Sites live at https://randsley.github.io/dataeuropa/ (home, getting started, worked examples, reference); the notebooks are in `notebooks/`.
+- [ ] Releases: PyPI, Julia General registry and r-universe done (0.1.1); CRAN submitted 2026-11-28, in review.
 - [x] Full MIT licence text, recognised by GitHub, with a copy in each package folder.
-- [ ] CHANGELOG, `CITATION.cff`, Zenodo DOI. CHANGELOG and `CITATION.cff` done; the DOI comes with the first GitHub release (Zenodo's GitHub integration).
+- [x] CHANGELOG, `CITATION.cff`, Zenodo DOI ([10.5281/zenodo.24611428](https://doi.org/10.5281/zenodo.24611428)).
 - [x] Replace the placeholder email in `r/DESCRIPTION` before any CRAN submission.
 - [ ] Announce: Julia Discourse, rOpenSci, the portal's own community.
 

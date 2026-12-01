@@ -88,8 +88,8 @@ def _cache_ttl() -> float:
 def cache_on(dir: str | os.PathLike | None = None, ttl: float | None = None) -> str:
     """Turn on the on-disk response cache for this session. Returns the cache folder.
 
-    Cached: dataset records (:func:`get_dataset`, :func:`distributions`), the catalogue list
-    (:func:`catalogues`), and searches with ``limit=0`` (:func:`facet_values`, :func:`count`).
+    Cached: dataset records (`get_dataset()`, `distributions()`), the catalogue list
+    (`catalogues()`), and searches with ``limit=0`` (`facet_values()`, `count()`).
     Other searches, SPARQL and file downloads are never cached.
 
     ``dir`` defaults to ``DATAEUROPA_CACHE_DIR``, else the operating system's cache folder.
@@ -104,7 +104,7 @@ def cache_on(dir: str | os.PathLike | None = None, ttl: float | None = None) -> 
 
 
 def cache_off() -> None:
-    """Turn off the response cache for this session (cached files stay; see :func:`clear_cache`)."""
+    """Turn off the response cache for this session (cached files stay; see `clear_cache()`)."""
     _cache_settings["on"] = False
 
 
@@ -218,14 +218,14 @@ def search(q: str | None = None, *, filters: str | Sequence[str] = "dataset",
     """Raw Search API call. Returns the ``result`` object: ``count``, ``results``, ``facets``...
 
     ``country`` takes ISO-2 codes (``"pt"``); ``format`` takes ids such as ``"CSV"``;
-    ``category`` takes DCAT-AP theme codes (``"ENVI"``). Use :func:`facet_values` to discover ids.
+    ``category`` takes DCAT-AP theme codes (``"ENVI"``). Use `facet_values()` to discover ids.
     ``sort`` is e.g. ``"modified+desc"``.
 
     ``bbox`` is ``(min_lon, min_lat, max_lon, max_lat)`` in WGS84 degrees. A dataset matches when
     its spatial extent overlaps the box, so datasets covering all of Europe or the world match any
     box. Datasets without a spatial extent (about half the portal) never match.
 
-    With ``limit=0`` the result can come from the response cache (see :func:`cache_on`).
+    With ``limit=0`` the result can come from the response cache (see `cache_on()`).
     """
     params: dict[str, Any] = {"limit": limit, "page": page, "aggregation": str(aggregation).lower()}
     if q:
@@ -287,7 +287,7 @@ def summarise_dataset(d: dict, lang: str = "en") -> dict:
 def search_datasets(q: str | None = None, *, lang: str = "en", as_dataframe: bool = True, **kw):
     """Search datasets and return a table (pandas DataFrame if available, else list of dicts).
 
-    Accepts all keyword arguments of :func:`search`. ``count`` (total hits) is stored in
+    Accepts all keyword arguments of `search()`. ``count`` (total hits) is stored in
     ``df.attrs["count"]`` for DataFrames.
     """
     res = search(q, **kw)
@@ -469,6 +469,36 @@ class _TooLarge(ValueError):
     """A download went over its size limit; the partial file was deleted."""
 
 
+
+# A filename or filename* parameter of a Content-Disposition header: quoted, or up to the next ";".
+_CD_PARAM = r'(?:^|;)\s*(filename\*?)\s*=\s*("[^"]*"|[^;]*)'
+
+
+def _file_name(url: str | None, content_disposition: str | None = None) -> str:
+    r"""The local file name for a download: never a path, never empty.
+
+    Takes ``filename*`` (RFC 6266, percent-encoded UTF-8) or ``filename`` from a
+    Content-Disposition header, else the last segment of the URL path, percent-decoded. Only the
+    part after the last ``/`` or ``\`` is kept, after decoding, so the name cannot leave the
+    destination folder. Control characters and surrounding spaces are dropped; an empty name,
+    ``.`` or ``..`` becomes ``download``.
+    """
+    import re
+    from urllib.parse import unquote, urlparse
+
+    params = {k.lower(): v.strip().strip('"') for k, v in re.findall(_CD_PARAM, content_disposition or "", re.I)}
+    name = ""
+    if params.get("filename*"):
+        name = unquote(params["filename*"].rsplit("'", 1)[-1], encoding="utf-8", errors="replace")
+    if not name:
+        name = params.get("filename", "")
+    if not name and url:
+        name = unquote(urlparse(url).path.rsplit("/", 1)[-1], encoding="utf-8", errors="replace")
+    name = re.split(r"[/\\]", name)[-1]
+    name = "".join(ch for ch in name if ch.isprintable()).strip()
+    return "download" if name in ("", ".", "..") else name
+
+
 def _fetch(url: str, part: str, *, resume: bool, chunk: int, max_bytes: int | None = None) -> requests.Response:
     """Stream ``url`` into the partial file ``part``, continuing an earlier partial download when
     possible. Returns the (closed) response, for its headers and final URL. Over ``max_bytes``
@@ -535,9 +565,11 @@ def download(url_or_row: str | dict, dest: str | os.PathLike, *, chunk: int = 1 
              verify: bool = True, resume: bool = True, max_bytes: int | None = None) -> str:
     """Download a distribution to ``dest`` (a file path, or an existing directory to save it in under
     its own name). Returns the local path. ``dest`` is required: nothing is written to the working
-    directory unless you pass it (e.g. ``"."``).
+    directory unless you pass it (e.g. ``"."``). The name comes from the server's
+    Content-Disposition header, else the URL; only its last path segment is used, so the file
+    stays in the directory.
 
-    Accepts a URL, or a row/dict from :func:`distributions` (uses its ``url``). Streams to disk.
+    Accepts a URL, or a row/dict from `distributions()` (uses its ``url``). Streams to disk.
 
     If the row has a checksum (``checksum`` and ``checksum_algorithm``; MD5, SHA-1 or SHA-256), the
     file is checked against it. On a mismatch the file is deleted and ``ValueError`` is raised;
@@ -552,24 +584,16 @@ def download(url_or_row: str | dict, dest: str | os.PathLike, *, chunk: int = 1 
     ``max_bytes`` stops a download that is (or is announced as) larger, deletes the partial file
     and raises ``ValueError``. Default: no limit.
     """
-    from urllib.parse import urlparse, unquote
-
     url = url_or_row if isinstance(url_or_row, str) else url_or_row.get("url")
     if not url:
         raise ValueError("no URL available for this distribution")
     folder = str(dest) if os.path.isdir(dest) else None
-    guess = unquote(os.path.basename(urlparse(url).path)) or "download"
-    part = (os.path.join(folder, guess) if folder is not None else str(dest)) + ".part"
+    part = (os.path.join(folder, _file_name(url)) if folder is not None else str(dest)) + ".part"
     r = _fetch(url, part, resume=resume, chunk=chunk, max_bytes=max_bytes)
     if folder is None:
         path = str(dest)
     else:
-        name = None
-        cd = r.headers.get("content-disposition", "")
-        if "filename=" in cd:
-            name = cd.split("filename=")[-1].strip("\"' ;")
-        name = name or unquote(os.path.basename(urlparse(r.url).path)) or "download"
-        path = os.path.join(folder, name)
+        path = os.path.join(folder, _file_name(r.url, r.headers.get("content-disposition")))
     os.replace(part, path)
     if verify and not isinstance(url_or_row, str):
         _verify_checksum(path, url_or_row.get("checksum_algorithm"), url_or_row.get("checksum"))
@@ -766,7 +790,7 @@ def _read_table(path: str | os.PathLike, fmt: str, sheet: str | int | None = Non
 def load_distribution(url_or_row: str | dict, *, format: str | None = None, sheet: str | int | None = None):
     """Download a distribution and read it into a pandas DataFrame.
 
-    Accepts a URL, or a row/dict from :func:`distributions`. Reads CSV and JSON (needs pandas),
+    Accepts a URL, or a row/dict from `distributions()`. Reads CSV and JSON (needs pandas),
     XLSX (needs openpyxl) and Parquet (needs pyarrow). The format comes from ``format`` if given
     (``"csv"``, ``"json"``, ``"xlsx"``, ``"parquet"``), else from the row's format id, its media
     type, then the URL's file extension. ``sheet`` picks an XLSX sheet by name or 0-based index
@@ -778,7 +802,7 @@ def load_distribution(url_or_row: str | dict, *, format: str | None = None, shee
 
     Raises ``ValueError`` for services (WMS, WFS, APIs), compressed archives, HTML pages served
     instead of data, formats it cannot tell or read, and files that fail their checksum (see
-    :func:`download`).
+    `download()`).
     """
     import tempfile
 
@@ -1040,7 +1064,7 @@ def load_geodata(url_or_row: str | dict, *, layer: str | int | None = None, crs:
                  max_mb: float | None = 200, max_features: int | None = 10_000):
     """Download a geodata distribution, or read a feature service, into a geopandas GeoDataFrame.
 
-    Accepts a URL, or a row/dict from :func:`distributions`. Needs geopandas and pyogrio
+    Accepts a URL, or a row/dict from `distributions()`. Needs geopandas and pyogrio
     (``pip install 'dataeuropa[geo]'``); GDAL does the reading, so any vector format it knows
     works: GeoJSON, Shapefile, GeoPackage, KML/KMZ, GML, GPX, MapInfo TAB, FlatGeobuf, file
     geodatabase.

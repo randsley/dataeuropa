@@ -86,9 +86,6 @@ R `install.packages(c("readxl", "arrow"))`. Reading geodata with `load_geodata` 
 GeoPackage, KML, GML, ... through GDAL) needs Python `pip install "dataeuropa[geo]"` (geopandas,
 pyogrio); Julia `using GeoDataFrames`; R `install.packages("sf")`.
 
-```
-```
-
 ## Prior art (searched 23 Nov 2026)
 
 No dedicated Python, Julia or R client for data.europa.eu was found on PyPI, CRAN, the Julia

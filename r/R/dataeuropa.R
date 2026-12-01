@@ -453,6 +453,33 @@ too_large <- function(url, max_bytes)
                                   format(max_bytes, big.mark = ",", scientific = FALSE),
                                   " bytes; the download was stopped"), call = NULL))
 
+# The local file name for a download: never a path, never empty. Takes `filename*` (RFC 6266,
+# percent-encoded UTF-8) or `filename` from a Content-Disposition header, else the last segment of
+# the URL path, percent-decoded. Only the part after the last `/` or `\` is kept, after decoding,
+# so the name cannot leave the destination folder. Control characters and surrounding spaces are
+# dropped; an empty name, `.` or `..` becomes `download`.
+de_file_name <- function(url, content_disposition = NULL) {
+  cd <- if (is.null(content_disposition) || is.na(content_disposition)) "" else content_disposition
+  # A filename or filename* parameter: quoted, or up to the next ";".
+  found <- regmatches(cd, gregexpr('(^|;)\\s*filename\\*?\\s*=\\s*("[^"]*"|[^;]*)', cd, ignore.case = TRUE, perl = TRUE))[[1]]
+  params <- list()
+  for (f in found) {
+    key <- tolower(sub('^;?\\s*(filename\\*?)\\s*=.*$', "\\1", f, ignore.case = TRUE, perl = TRUE))
+    value <- gsub('^"|"$', "", trimws(sub("^[^=]*=", "", f)))
+    params[[key]] <- value
+  }
+  decode <- function(x) { y <- utils::URLdecode(x); Encoding(y) <- "UTF-8"; y }
+  name <- ""
+  if (nzchar(params[["filename*"]] %||% "")) name <- decode(sub("^.*'", "", params[["filename*"]]))
+  if (!nzchar(name)) name <- params[["filename"]] %||% ""
+  if (!nzchar(name) && !is.null(url)) {
+    p <- sub("^[A-Za-z][A-Za-z0-9+.-]*://[^/]*", "", sub("[?#].*$", "", url))
+    name <- decode(sub("^.*/", "", p))
+  }
+  name <- trimws(gsub("[[:cntrl:]]", "", sub("^.*[/\\\\]", "", name)))
+  if (name %in% c("", ".", "..")) "download" else name
+}
+
 de_fetch_to <- function(url, part, resume = TRUE, max_bytes = NULL) {
   meta <- paste0(part, ".json")
   if (!grepl("^https?://", url, ignore.case = TRUE)) {   # file:// and the like: no ranges
@@ -462,7 +489,7 @@ de_fetch_to <- function(url, part, resume = TRUE, max_bytes = NULL) {
       unlink(part)
       stop(too_large(url, max_bytes))
     }
-    return(invisible(part))
+    return(invisible(list(url = url, content_disposition = NULL)))
   }
   offset <- 0
   req <- httr2::req_headers(de_req(url), `Accept-Encoding` = "identity")   # offsets must refer to the file itself
@@ -512,7 +539,7 @@ de_fetch_to <- function(url, part, resume = TRUE, max_bytes = NULL) {
   close(con)
   on.exit(close(resp))
   unlink(meta)
-  invisible(part)
+  invisible(list(url = httr2::resp_url(resp), content_disposition = httr2::resp_header(resp, "content-disposition")))
 }
 
 #' Download a distribution to disk
@@ -529,7 +556,9 @@ de_fetch_to <- function(url, part, resume = TRUE, max_bytes = NULL) {
 #'
 #' @param x A URL, or a one-row data frame from [de_distributions()].
 #' @param dest A file path, or an existing directory to save the file in under its own name.
-#'   Required: nothing is written to the working directory unless you pass it (e.g. `"."`).
+#'   Required: nothing is written to the working directory unless you pass it (e.g. `"."`). The
+#'   name comes from the server's Content-Disposition header, else the URL; only its last path
+#'   segment is used, so the file stays in the directory.
 #' @param verify Check the file against the row's checksum, if it has one.
 #' @param resume Continue an interrupted download of the same URL to the same place.
 #' @param max_bytes Stop a download that is (or is announced as) larger than this, delete the
@@ -546,11 +575,11 @@ de_download <- function(x, dest, verify = TRUE, resume = TRUE, max_bytes = NULL)
          call. = FALSE)
   url <- if (is.character(x)) x else str1(x$url)
   if (is.null(url) || !nzchar(url)) stop("no URL available for this distribution", call. = FALSE)
-  name <- utils::URLdecode(basename(sub("[?#].*$", "", url)))
-  if (!nzchar(name)) name <- "download"
-  path <- if (dir.exists(dest)) file.path(dest, name) else dest
-  de_fetch_to(url, paste0(path, ".part"), resume = resume, max_bytes = max_bytes)
-  file.rename(paste0(path, ".part"), path)
+  folder <- dir.exists(dest)
+  part <- paste0(if (folder) file.path(dest, de_file_name(url)) else dest, ".part")
+  got <- de_fetch_to(url, part, resume = resume, max_bytes = max_bytes)
+  path <- if (folder) file.path(dest, de_file_name(got$url, got$content_disposition)) else dest
+  file.rename(part, path)
   if (verify && !is.character(x)) de_verify_checksum(path, x$checksum_algorithm, x$checksum)
   invisible(path)
 }

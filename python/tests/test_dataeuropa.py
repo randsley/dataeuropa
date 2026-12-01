@@ -193,6 +193,29 @@ def test_download_verifies_checksum(fake_http, tmp_path):
     assert de.download(dict(row, checksum="1a2b", checksum_algorithm="crc"), tmp_path / "b.csv")
 
 
+def test_download_name_stays_in_folder(fake_http, monkeypatch, tmp_path):
+    # A hostile Content-Disposition cannot place the file outside the destination folder.
+    import dataeuropa.client as client
+    orig = client._get_session
+
+    def session_with(cd):
+        s = orig()
+
+        class S:
+            def get(self, url, **kw):
+                r = s.get(url, **kw)
+                r.headers = {"content-disposition": cd}
+                return r
+        return S()
+    for cd, name in [('attachment; filename="../../evil.csv"', "evil.csv"),
+                     ("attachment; filename=/tmp/abs.csv; size=1", "abs.csv"),
+                     ('attachment; filename=".."', "download")]:
+        monkeypatch.setattr(client, "_get_session", lambda cd=cd: session_with(cd))
+        path = de.download("https://x.example/comma.csv", tmp_path)
+        assert path == str(tmp_path / name) and (tmp_path / name).exists()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["abs.csv", "download", "evil.csv"]
+
+
 def test_load_distribution_verifies_checksum(fake_http):
     row = {"url": "https://x.example/semicolon.csv", "format": "CSV",
            "checksum": "0" * 32, "checksum_algorithm": "md5"}

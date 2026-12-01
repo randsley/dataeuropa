@@ -10,7 +10,9 @@ de_download(x, dest, verify = TRUE, resume = TRUE, max_bytes = NULL)
 \item{x}{A URL, or a one-row data frame from \code{\link[=de_distributions]{de_distributions()}}.}
 
 \item{dest}{A file path, or an existing directory to save the file in under its own name.
-Required: nothing is written to the working directory unless you pass it (e.g. \code{"."}).}
+Required: nothing is written to the working directory unless you pass it (e.g. \code{"."}). The
+name comes from the server's Content-Disposition header, else the URL; only its last path
+segment is used, so the file stays in the directory.}
 
 \item{verify}{Check the file against the row's checksum, if it has one.}
 

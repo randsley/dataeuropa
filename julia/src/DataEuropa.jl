@@ -4,8 +4,8 @@
 Julia client for the data.europa.eu open data portal: Search API, Registry (RDF) and SPARQL.
 
 Exports: `search`, `search_datasets`, `iter_datasets`, `fetch_datasets`, `get_dataset`,
-`distributions`, `download_distribution`, `load_distribution`, `facet_values`, `count_datasets`, `catalogues`,
-`get_rdf`, `sparql`.
+`distributions`, `download_distribution`, `load_distribution`, `load_geodata`, `facet_values`,
+`count_datasets`, `catalogues`, `get_rdf`, `sparql`, `pick_lang`, `cache_on`, `cache_off`, `clear_cache`.
 """
 module DataEuropa
 
@@ -474,6 +474,31 @@ _TooLarge(url, max_bytes::Integer) =
 Base.showerror(io::IO, e::_TooLarge) = print(io, e.msg)
 _thousands(n::Integer) = replace(string(n), r"(?<=\d)(?=(\d{3})+$)" => ",")
 
+# A filename or filename* parameter of a Content-Disposition header: quoted, or up to the next ";".
+const _CD_PARAM = r"(?:^|;)\s*(filename\*?)\s*=\s*(\"[^\"]*\"|[^;]*)"i
+
+# The local file name for a download: never a path, never empty. Takes `filename*` (RFC 6266,
+# percent-encoded UTF-8) or `filename` from a Content-Disposition header, else the last segment of
+# the URL path, percent-decoded. Only the part after the last `/` or `\` is kept, after decoding,
+# so the name cannot leave the destination folder. Control characters and surrounding spaces are
+# dropped; an empty name, `.` or `..` becomes `download`.
+function _file_name(url, content_disposition=nothing)
+    params = Dict{String,String}()
+    for m in eachmatch(_CD_PARAM, something(content_disposition, ""))
+        params[lowercase(m.captures[1])] = strip(strip(m.captures[2]), '"')
+    end
+    name = ""
+    v = get(params, "filename*", "")
+    isempty(v) || (name = HTTP.URIs.unescapeuri(String(last(split(v, "'")))))
+    isempty(name) && (name = get(params, "filename", ""))
+    if isempty(name) && url !== nothing
+        p = replace(String(url), r"[?#].*$"s => "", r"^[A-Za-z][A-Za-z0-9+.-]*://[^/]*" => "")
+        name = HTTP.URIs.unescapeuri(String(last(split(p, '/'))))
+    end
+    name = strip(filter(isprint, String(last(split(name, r"[/\\]")))))
+    return name in ("", ".", "..") ? "download" : String(name)
+end
+
 function _fetch(url, part; resume::Bool, max_bytes::Union{Nothing,Integer}=nothing)
     meta = part * ".json"
     if !startswith(lowercase(url), "http")   # file:// and the like: no ranges
@@ -483,7 +508,7 @@ function _fetch(url, part; resume::Bool, max_bytes::Union{Nothing,Integer}=nothi
             rm(part; force=true)
             throw(_TooLarge(url, max_bytes))
         end
-        return
+        return (url=url, content_disposition=nothing)
     end
     offset = 0
     hdrs = ["User-Agent" => UA, "Accept-Encoding" => "identity"]   # offsets must refer to the file itself
@@ -540,7 +565,7 @@ function _fetch(url, part; resume::Bool, max_bytes::Union{Nothing,Integer}=nothi
     end
     _settle_piece(target, part, action)
     rm(meta; force=true)
-    return
+    return (url=resp.url, content_disposition=_header(resp, "content-disposition"))
 end
 
 """
@@ -548,7 +573,9 @@ end
 
 Download a distribution (URL string, or a row of [`distributions`](@ref)) to `dest`: a file path,
 or an existing directory to save it in under its own name. Returns the local path. `dest` is
-required: nothing is written to the working directory unless you pass it (e.g. `"."`).
+required: nothing is written to the working directory unless you pass it (e.g. `"."`). The name
+comes from the server's Content-Disposition header, else the URL; only its last path segment is
+used, so the file stays in the directory.
 
 If the row has a checksum (`checksum` and `checksum_algorithm`; MD5, SHA-1 or SHA-256), the file
 is checked against it. On a mismatch the file is deleted and an error is thrown; `verify=false`
@@ -569,10 +596,11 @@ function download_distribution(x, dest::AbstractString; verify::Bool=true, resum
                                max_bytes::Union{Nothing,Integer}=nothing)
     url = x isa AbstractString ? String(x) : _field(x, :url)
     (url === nothing || isempty(url)) && throw(ArgumentError("no URL available for this distribution"))
-    name = let n = basename(HTTP.URI(url).path); isempty(n) ? "download" : HTTP.URIs.unescapeuri(n) end
-    path = isdir(dest) ? joinpath(dest, name) : dest
-    _fetch(url, path * ".part"; resume=resume, max_bytes=max_bytes)
-    mv(path * ".part", path; force=true)
+    folder = isdir(dest)
+    part = (folder ? joinpath(dest, _file_name(url)) : dest) * ".part"
+    got = _fetch(url, part; resume=resume, max_bytes=max_bytes)
+    path = folder ? joinpath(dest, _file_name(got.url, got.content_disposition)) : dest
+    mv(part, path; force=true)
     if verify && !(x isa AbstractString)
         _verify_checksum(path, _field(x, :checksum_algorithm), _field(x, :checksum))
     end

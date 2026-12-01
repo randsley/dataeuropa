@@ -65,6 +65,8 @@ function _run(case)
     kind == "distribution_kind" &&
         return Dict("values" => [DE._distribution_kind(get(r, :format, nothing), get(r, :media_type, nothing),
                                                        get(r, :url, nothing), get(r, :download_url, nothing)) for r in data])
+    kind == "file_name" &&
+        return Dict("values" => [DE._file_name(r.url, r.content_disposition) for r in data])
     kind == "range_validator" &&
         return Dict("values" => [DE._range_validator(r.etag, r.last_modified) for r in data])
     kind == "resume_action" &&

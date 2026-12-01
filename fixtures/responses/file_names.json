@@ -1,0 +1,26 @@
+{
+ "about": "Hand-written download URLs and Content-Disposition headers, to name the local file. Hostile names must not leave the destination folder.",
+ "names": [
+  {"url": "https://example.org/data/2024/table.csv", "content_disposition": null},
+  {"url": "https://example.org/data/table%202024.csv?token=abc#part", "content_disposition": null},
+  {"url": "https://example.org/get?id=1", "content_disposition": null},
+  {"url": "https://example.org/", "content_disposition": null},
+  {"url": "https://example.org/files/..%2F..%2Fevil.csv", "content_disposition": null},
+  {"url": "https://example.org/files/..%5C..%5Cevil.csv", "content_disposition": null},
+  {"url": "https://example.org/files/%2e%2e", "content_disposition": null},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"report.csv\""},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"report.csv\"; size=123"},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=report.csv; size=123"},
+  {"url": "https://example.org/get", "content_disposition": "attachment; FILENAME=\"Upper.CSV\""},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"plain.csv\"; filename*=UTF-8''%C3%A9t%C3%A9.csv"},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename*=utf-8'pt'rel%C3%B3rio.csv"},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"../../etc/passwd\""},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"C:\\Windows\\evil.dll\""},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=/tmp/abs.csv"},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"..\""},
+  {"url": "https://example.org/data.csv", "content_disposition": "inline"},
+  {"url": "https://example.org/data.csv", "content_disposition": "attachment; filename=\"\""},
+  {"url": "https://example.org/get", "content_disposition": "attachment; filename=\"  spaced.csv  \""},
+  {"url": "https://example.org/files/tab%09name.csv", "content_disposition": null}
+ ]
+}

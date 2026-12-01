@@ -6,6 +6,7 @@ inputs, the expected outputs, and the list of cases that all three test suites r
 | Path | What it is |
 |---|---|
 | `responses/*.json` | Real API responses recorded by `record.py`, trimmed to stay small |
+| `responses/file_names.json` | Download URLs and Content-Disposition headers to name the local file (including hostile names) |
 | `responses/resume.json` | Validators and replies to Range requests, for resuming downloads |
 | `responses/formats.json` | Format ids, media types and URLs for format detection |
 | `responses/kinds.json` | Distributions to sort into files, services, pages and unusable URLs |
@@ -37,6 +38,7 @@ then guard against unintended changes, and the Julia and R tests check that they
 | `distribution_kind` | `_distribution_kind` | `_distribution_kind` | `de_distribution_kind` |
 | `read_file` | `_read_table` | `_read_table` | `de_read_table` |
 | `file_hash` | `_file_hash` | `_file_hash` | `de_file_hash` |
+| `file_name` | `_file_name` | `_file_name` | `de_file_name` |
 | `range_validator` | `_range_validator` | `_range_validator` | `de_range_validator` |
 | `resume_action` | `_resume_action` | `_resume_action` | `de_resume_action` |
 | `geo_format` | `_geo_format` | `_geo_format` | `de_geo_format` |

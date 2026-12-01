@@ -17,11 +17,11 @@ and [Julia](https://randsley.github.io/dataeuropa/julia/).
 ## Install
 
 ```r
-# install.packages("remotes")
-remotes::install_github("randsley/dataeuropa", subdir = "r")
+install.packages("dataeuropa",
+                 repos = c("https://randsley.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-Requires R 4.1 or later. Dependencies: httr2 and jsonlite. Results are base data frames.
+Requires R 4.1 or later. Dependencies: httr2, jsonlite and openssl. Results are base data frames.
 
 ## Thirty-second tour
 

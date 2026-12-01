@@ -8,7 +8,7 @@ import pytest
 
 from dataeuropa.client import (_distribution_kind, _distribution_rows, _facet_rows, _file_format, _file_hash, _geo_format, _geo_member,
                                _geo_summary, _keywords, _read_geodata, _service_source,
-                               _range_validator, _resume_action, _read_table,
+                               _file_name, _range_validator, _resume_action, _read_table,
                                _sparql_rows, summarise_dataset)
 
 FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "fixtures"
@@ -62,6 +62,8 @@ def run(case):
             except ValueError:
                 return "error"
         return {"values": [member(r) for r in data]}
+    if kind == "file_name":
+        return {"values": [_file_name(r["url"], r["content_disposition"]) for r in data]}
     if kind == "range_validator":
         return {"values": [_range_validator(r["etag"], r["last_modified"]) for r in data]}
     if kind == "resume_action":

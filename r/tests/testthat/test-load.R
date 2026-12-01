@@ -65,12 +65,28 @@ test_that("checksums are normalised", {
   expect_equal(ck(NULL), list(algorithm = NA_character_, value = NA_character_))
 })
 
+test_that("de_download keeps a hostile file name inside the folder", {
+  skip_if_not(dir.exists(files), "fixtures folder not available")
+  dir <- withr::local_tempdir()
+  for (case in list(c('attachment; filename="../../evil.csv"', "evil.csv"),
+                    c("attachment; filename=/tmp/abs.csv; size=1", "abs.csv"),
+                    c('attachment; filename=".."', "download"))) {
+    local_mocked_bindings(de_fetch_to = function(url, part, resume = TRUE, max_bytes = NULL) {
+      file.copy(file.path(files, "comma.csv"), part, overwrite = TRUE)
+      invisible(list(url = url, content_disposition = case[1]))
+    }, .package = "dataeuropa")
+    expect_equal(normalizePath(de_download("https://x.example/comma.csv", dir)),
+                 normalizePath(file.path(dir, case[2])))
+  }
+  expect_setequal(list.files(dir), c("abs.csv", "download", "evil.csv"))
+})
+
 test_that("de_download checks the checksum", {
   skip_if_not(dir.exists(files), "fixtures folder not available")
   # Stand in for the HTTP request: write the bytes of fixtures/files/<last part of the URL>.
   local_mocked_bindings(de_fetch_to = function(url, part, resume = TRUE, max_bytes = NULL) {
     file.copy(file.path(files, sub("^.*/", "", url)), part, overwrite = TRUE)
-    invisible(part)
+    invisible(list(url = url, content_disposition = NULL))
   }, .package = "dataeuropa")
   good <- dataeuropa:::de_file_hash(file.path(files, "comma.csv"), "sha1")
   row <- data.frame(url = "https://x.example/comma.csv", checksum = good, checksum_algorithm = "sha1")
