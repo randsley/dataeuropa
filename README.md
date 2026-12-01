@@ -3,6 +3,7 @@
 [![CI](https://github.com/randsley/dataeuropa/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/randsley/dataeuropa/actions/workflows/ci.yml)
 [![Docs](https://github.com/randsley/dataeuropa/actions/workflows/pages.yml/badge.svg?branch=main&event=push)](https://randsley.github.io/dataeuropa/)
 [![PyPI](https://img.shields.io/pypi/v/dataeuropa)](https://pypi.org/project/dataeuropa/)
+[![Julia](https://juliahub.com/docs/General/DataEuropa/stable/version.svg)](https://juliahub.com/ui/Packages/General/DataEuropa)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24611428.svg)](https://doi.org/10.5281/zenodo.24611428)
 
 **Documentation:** https://randsley.github.io/dataeuropa/ ([Python](https://randsley.github.io/dataeuropa/python/) · [Julia](https://randsley.github.io/dataeuropa/julia/) · [R](https://randsley.github.io/dataeuropa/r/)). Worked examples: [Python](https://randsley.github.io/dataeuropa/python/examples/) · [Julia](https://randsley.github.io/dataeuropa/julia/examples/) · [R](https://randsley.github.io/dataeuropa/r/articles/examples.html); the same as notebooks: [Python](https://github.com/randsley/dataeuropa/blob/main/notebooks/python.ipynb) · [Julia](https://github.com/randsley/dataeuropa/blob/main/notebooks/julia.ipynb) · [R](https://github.com/randsley/dataeuropa/blob/main/notebooks/r.ipynb).
@@ -67,12 +68,14 @@ table <- de_load_distribution(dist[1, ])
 
 ## Install
 
-Python from PyPI; Julia and R from this repository until they are registered:
+Python from PyPI, Julia from the General registry, R from R-universe (CRAN submission pending):
 
 ```
-pip install "dataeuropa[pandas]"                   # Python  (needs requests; pandas optional)
-julia -e 'using Pkg; Pkg.develop(path="julia")'    # Julia   (HTTP, JSON3, DataFrames, CSV, SHA, MD5)
-R CMD INSTALL r                                    # R       (httr2, jsonlite, openssl)
+pip install dataeuropa                         # Python  (needs only requests; tables are lists of dicts)
+pip install "dataeuropa[pandas]"               #         (adds pandas: data frames, and load_distribution)
+julia -e 'using Pkg; Pkg.add("DataEuropa")'    # Julia   (HTTP, JSON3, DataFrames, CSV, SHA, MD5)
+# R (httr2, jsonlite, openssl):
+Rscript -e 'install.packages("dataeuropa", repos = c("https://randsley.r-universe.dev", "https://cloud.r-project.org"))'
 ```
 
 Reading XLSX and Parquet with `load_distribution` needs an optional package: Python
