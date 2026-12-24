@@ -16,7 +16,7 @@ Python `dataeuropa`, Julia `DataEuropa`, R `dataeuropa` (same verbs: search_data
 - Catalogue ids: `GET .../search/catalogues`
 - Scroll (bulk): add `scroll=true` to a search, then `GET .../search/scroll?scrollId=...` until `results` is empty
 - RDF: `GET https://data.europa.eu/api/hub/repo/datasets/{id}.ttl` or `.jsonld`
-- SPARQL: `POST https://data.europa.eu/sparql` form field `query`, header `Accept: application/sparql-results+json`
+- SPARQL: `GET https://data.europa.eu/sparql?query=...` (POST is refused, HTTP 403; queries of about 7,000 characters at most), header `Accept: application/sparql-results+json`
 
 ## Search parameters that matter
 `q` free text; `filters=dataset` (also catalogue, dataservice, resource); `limit` 0-1000 (0 = counts/facets only); `page` from 0; `sort=modified+desc`; `minDate`/`maxDate` with `dateType=issued|modified|temporal`; `aggregation=true` for facet counts; `facets` = JSON string, e.g. `{"country":["pt"],"format":["CSV"],"categories":["ENVI"]}`.

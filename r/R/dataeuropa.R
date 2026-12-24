@@ -1162,6 +1162,9 @@ de_get_rdf <- function(id, fmt = c("ttl", "jsonld")) {
 
 #' Run a SPARQL query against data.europa.eu
 #'
+#' The query travels in the URL, because the service refuses POST. It takes queries of about
+#' 7,000 characters; a much longer one fails with HTTP 414.
+#'
 #' @param query SPARQL SELECT or ASK text.
 #' @return A data frame of plain string values (SELECT) or a logical (ASK).
 #' @examplesIf interactive()
@@ -1170,7 +1173,7 @@ de_get_rdf <- function(id, fmt = c("ttl", "jsonld")) {
 de_sparql <- function(query) {
   req <- de_req(SPARQL_URL) |>
     httr2::req_headers(Accept = "application/sparql-results+json") |>
-    httr2::req_body_form(query = query)
+    httr2::req_url_query(query = query)
   de_sparql_table(de_json(httr2::req_perform(req)))
 }
 

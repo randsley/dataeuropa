@@ -1173,9 +1173,13 @@ def get_rdf(dataset_id: str, fmt: str = "ttl") -> str:
 
 
 def sparql(query: str, *, as_dataframe: bool = True):
-    """Run a SPARQL SELECT/ASK query against data.europa.eu. Returns a table of plain values."""
-    r = _get_session().post(SPARQL_URL, data={"query": query},
-                            headers={"Accept": "application/sparql-results+json"}, timeout=_timeout())
+    """Run a SPARQL SELECT/ASK query against data.europa.eu. Returns a table of plain values.
+
+    The query travels in the URL, because the service refuses POST. It takes queries of about
+    7,000 characters; a much longer one fails with HTTP 414.
+    """
+    r = _get_session().get(SPARQL_URL, params={"query": query},
+                           headers={"Accept": "application/sparql-results+json"}, timeout=_timeout())
     _raise(r)
     res = _sparql_rows(r.json())
     return res if isinstance(res, bool) else _tabulate(res, as_dataframe)

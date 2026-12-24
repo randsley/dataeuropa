@@ -13,7 +13,8 @@ de_sparql(query)
 A data frame of plain string values (SELECT) or a logical (ASK).
 }
 \description{
-Run a SPARQL query against data.europa.eu
+The query travels in the URL, because the service refuses POST. It takes queries of about
+7,000 characters; a much longer one fails with HTTP 414.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

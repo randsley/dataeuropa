@@ -6,6 +6,9 @@ number and one changelog, because every change lands in all three.
 ## Unreleased
 
 ### Fixed
+- `sparql` (R: `de_sparql`) failed with HTTP 403 for every query: since December 2026
+  data.europa.eu refuses POST on its SPARQL service. The query now goes by GET, in the URL. The
+  service takes queries of about 7,000 characters; a much longer one fails with HTTP 414.
 - `download` (Julia: `download_distribution`; R: `de_download`) into a directory could write
   outside it: a URL ending in an encoded `../` (`..%2F`), or a Content-Disposition header naming
   `../x` or an absolute path, was used as the file name. The name is now the last path segment

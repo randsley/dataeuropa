@@ -32,6 +32,21 @@ test_that("de_bbox_params checks the box", {
   for (x in bad) expect_error(dataeuropa:::de_bbox_params(x), "bbox")
 })
 
+test_that("de_sparql sends GET", {
+  # data.europa.eu refuses POST on /sparql (HTTP 403).
+  sent <- NULL
+  httr2::local_mocked_responses(function(req) {
+    sent <<- req
+    httr2::response(200, headers = "Content-Type: application/sparql-results+json",
+                    body = charToRaw('{"head": {}, "boolean": true}'))
+  })
+  q <- "ASK { ?s ?p 'a&b+c' }"
+  expect_true(de_sparql(q))
+  expect_null(sent$body)
+  expect_true(is.null(sent$method) || sent$method == "GET")
+  expect_equal(httr2::url_parse(sent$url)$query, list(query = q))
+})
+
 skip_if(Sys.getenv("DATAEUROPA_OFFLINE") == "1", "offline")
 skip_on_cran()
 

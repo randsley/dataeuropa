@@ -4,6 +4,7 @@ import json
 import threading
 
 import pytest
+from hosts import skip_if_host_down
 
 import dataeuropa as de
 
@@ -183,6 +184,7 @@ def test_live_resume_with_checksum(tmp_path):
 
     dist = de.distributions("68c2be5c43136b247fe74d41")
     row = dist[dist.checksum_algorithm == "sha1"].iloc[0]
+    skip_if_host_down(row.url)
     data = open(de.download(row, tmp_path / "whole.csv"), "rb").read()
     lm = requests.head(row.url, allow_redirects=True, timeout=60).headers.get("last-modified")
     assert lm, "the host no longer sends Last-Modified; pick another file"

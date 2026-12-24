@@ -44,7 +44,7 @@ jobs:
           if [ "$DATAEUROPA_OFFLINE" = "1" ]; then
             pytest -m "not live"
           else
-            pytest
+            pytest -rs
           fi
 
   julia:

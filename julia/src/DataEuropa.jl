@@ -1095,11 +1095,15 @@ end
     sparql(query) -> DataFrame | Bool
 
 Run a SPARQL SELECT (returns a `DataFrame` of plain string values) or ASK (returns `Bool`).
+
+The query travels in the URL, because the service refuses POST. It takes queries of about
+7,000 characters; a much longer one fails with HTTP 414.
 """
-function sparql(query::AbstractString)
-    resp = _request("POST", SPARQL_URL; body=HTTP.escapeuri(Dict("query" => query)),
-                    headers=["Content-Type" => "application/x-www-form-urlencoded",
-                             "Accept" => "application/sparql-results+json"])
+sparql(query::AbstractString) = _sparql(SPARQL_URL, query)
+
+function _sparql(url, query)
+    resp = _request("GET", url; query=Dict("query" => query),
+                    headers=["Accept" => "application/sparql-results+json"])
     return _sparql_result(JSON3.read(resp.body))
 end
 

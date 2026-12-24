@@ -193,6 +193,7 @@ test_that("live resume, checked by SHA-1", {
   tmp <- withr::local_tempdir()
   dist <- de_distributions("68c2be5c43136b247fe74d41")
   row <- dist[!is.na(dist$checksum_algorithm) & dist$checksum_algorithm == "sha1", ][1, ]
+  skip_if_host_down(row$url)
   whole <- de_download(row, file.path(tmp, "whole.csv"))
   data <- readBin(whole, "raw", file.size(whole))
   lm <- httr2::resp_header(httr2::req_perform(httr2::req_method(httr2::request(row$url), "HEAD")), "last-modified")

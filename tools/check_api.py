@@ -227,13 +227,14 @@ def check_responses() -> None:
     else:
         error("GET /catalogues: not a list of id strings")
 
+    # GET, as the clients send it: the service refuses POST (HTTP 403, since December 2026).
     hdr = {**UA, "Accept": "application/sparql-results+json"}
-    sel = requests.post(SPARQL, data={"query": "SELECT ?s WHERE { ?s a <http://www.w3.org/ns/dcat#Dataset> } LIMIT 3"},
-                        headers=hdr, timeout=120)
+    sel = requests.get(SPARQL, params={"query": "SELECT ?s WHERE { ?s a <http://www.w3.org/ns/dcat#Dataset> } LIMIT 3"},
+                       headers=hdr, timeout=120)
     sel.raise_for_status()
     check_fields("SPARQL SELECT", sel.json(), {"head.vars": "list", "results.bindings": "list",
                                                "results.bindings.[].s.value": "str"})
-    ask = requests.post(SPARQL, data={"query": "ASK { ?s ?p ?o }"}, headers=hdr, timeout=120)
+    ask = requests.get(SPARQL, params={"query": "ASK { ?s ?p ?o }"}, headers=hdr, timeout=120)
     ask.raise_for_status()
     check_fields("SPARQL ASK", ask.json(), {"boolean": "bool"})
 

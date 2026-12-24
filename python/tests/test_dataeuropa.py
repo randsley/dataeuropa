@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from hosts import skip_if_host_down
 
 import dataeuropa as de
 from dataeuropa.client import _bbox_params, _build_facets, pick_lang, summarise_dataset
@@ -66,6 +67,26 @@ def test_live_sparql():
     t = de.sparql("SELECT (COUNT(?s) AS ?n) WHERE { ?s a <http://www.w3.org/ns/dcat#Dataset> }")
     assert int(t["n"][0]) > 1_000_000
     assert de.sparql("ASK { ?s ?p ?o }") is True
+
+
+def test_sparql_sends_get(monkeypatch):
+    # data.europa.eu refuses POST on /sparql (HTTP 403).
+    import requests
+
+    import dataeuropa.client as client
+    sent = []
+
+    def send(self, request, **kw):
+        sent.append(request)
+        r = requests.Response()
+        r.status_code, r._content = 200, b'{"head": {}, "boolean": true}'
+        return r
+    monkeypatch.setattr(requests.Session, "send", send)
+    assert client.sparql("ASK { ?s ?p 'a&b+c' }") is True
+    (req,) = sent
+    assert req.method == "GET" and req.body is None
+    assert requests.utils.unquote(req.url.replace("+", " ")) == client.SPARQL_URL + "?query=ASK { ?s ?p 'a&b+c' }"
+    assert req.headers["Accept"] == "application/sparql-results+json"
 
 
 @live
@@ -228,6 +249,7 @@ def test_live_download_checksum(tmp_path):
     # A 2 MB CSV on dados.gov.pt whose distribution carries a SHA-1 checksum.
     dist = de.distributions("68c2be5c43136b247fe74d41")
     row = dist[dist.checksum_algorithm == "sha1"].iloc[0]
+    skip_if_host_down(row.url)
     assert de.download(row, tmp_path)
 
 

@@ -24,10 +24,37 @@ const LIVE = get(ENV, "DATAEUROPA_OFFLINE", "0") != "1"
     end
 end
 
+@testset "SPARQL goes by GET" begin   # data.europa.eu refuses POST on /sparql (HTTP 403)
+    seen = Ref{Any}(nothing)
+    server = HTTP.serve!("127.0.0.1", 0; listenany=true) do req
+        seen[] = (req.method, HTTP.queryparams(HTTP.URI(req.target)), HTTP.header(req, "Accept"))
+        HTTP.Response(200, """{"head": {}, "boolean": true}""")
+    end
+    try
+        q = "ASK { ?s ?p 'a&b+c' }"
+        @test DE._sparql("http://127.0.0.1:$(HTTP.port(server))/sparql", q) === true
+        @test seen[] == ("GET", Dict("query" => q), "application/sparql-results+json")
+    finally
+        close(server)
+    end
+end
+
 include("conformance.jl")
 include("load.jl")
 include("cache_resume.jl")
 include("geodata.jl")
+
+# A publisher's server that cannot be reached says nothing about this package.
+function host_down(url)
+    try
+        HTTP.head(url; connect_timeout=15, readtimeout=60, retry=false, status_exception=false)
+        return false
+    catch e
+        e isa Union{HTTP.ConnectError,HTTP.TimeoutError} || rethrow()
+        println("::warning::live download test skipped: no connection to ", HTTP.URI(url).host)
+        return true
+    end
+end
 
 LIVE && @testset "live API" begin
     df = search_datasets("water"; country="pt", format="CSV", limit=3)
@@ -59,8 +86,8 @@ LIVE && @testset "live API" begin
     @test 0 < nrow(files) < nrow(every) && all(==("file"), files.kind)
     # A 2 MB CSV on dados.gov.pt whose distribution carries a SHA-1 checksum.
     pt = distributions("68c2be5c43136b247fe74d41")
-    mktempdir() do tmp
-        row = first(eachrow(filter(r -> isequal(r.checksum_algorithm, "sha1"), pt)))
+    row = first(eachrow(filter(r -> isequal(r.checksum_algorithm, "sha1"), pt)))
+    host_down(row.url) ? (@test_skip "publisher's server reachable") : mktempdir() do tmp
         data = read(download_distribution(row, joinpath(tmp, "whole.csv")))
         # Resume from half way; the SHA-1 checksum proves the result is exact.
         lm = HTTP.header(HTTP.head(row.url), "Last-Modified")

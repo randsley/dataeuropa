@@ -110,6 +110,7 @@ test_that("live download checked against a SHA-1 checksum", {
   # A 2 MB CSV on dados.gov.pt whose distribution carries a SHA-1 checksum.
   dist <- de_distributions("68c2be5c43136b247fe74d41")
   row <- dist[!is.na(dist$checksum_algorithm) & dist$checksum_algorithm == "sha1", ][1, ]
+  skip_if_host_down(row$url)
   expect_true(file.exists(de_download(row, scratch)))
 })
 
