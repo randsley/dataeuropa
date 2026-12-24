@@ -6,7 +6,7 @@
 \alias{dataeuropa-package}
 \title{dataeuropa: Access the 'data.europa.eu' European Open Data Portal}
 \description{
-Search, retrieve and download open data from the European data portal \url{https://data.europa.eu} through its Search API, Registry API and SPARQL endpoint. Returns data frames of datasets, distributions and facets.
+Search, retrieve and download open data from the European data portal \url{https://data.europa.eu}, which gathers the catalogues of European countries and institutions in one place. Datasets are found by full-text search with filters for country, catalogue, format, licence, theme, publisher, keyword, date and geographic area; results come as data frames of datasets, of their files and services, or of counts by category, and large result sets are read page by page. Files can be downloaded with checksum verification and continuation of interrupted transfers, or read directly into data frames from formats such as comma-separated values (CSV), Excel and Parquet. Geographic files, and web services that follow the Web Feature Service (WFS) and Open Geospatial Consortium (OGC) Features standards, are read as 'sf' objects. Metadata can also be retrieved in the Resource Description Framework (RDF), and queried with the SPARQL Protocol and RDF Query Language (SPARQL). An optional cache avoids repeating requests.
 }
 \seealso{
 Useful links:

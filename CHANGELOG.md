@@ -3,7 +3,7 @@
 All three packages (Python `dataeuropa`, Julia `DataEuropa`, R `dataeuropa`) share one version
 number and one changelog, because every change lands in all three.
 
-## Unreleased
+## 0.1.2 (2026-12-24)
 
 ### Fixed
 - `sparql` (R: `de_sparql`) failed with HTTP 403 for every query: since December 2026

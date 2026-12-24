@@ -30,7 +30,7 @@ Suggested order: phase 1, then `load_distribution` and caching from phase 2, the
 
 ## 4. Make it adoptable
 - [x] Docs sites (mkdocs, Documenter.jl, pkgdown) with the same worked examples in all three languages; notebooks as examples. Sites live at https://randsley.github.io/dataeuropa/ (home, getting started, worked examples, reference); the notebooks are in `notebooks/`.
-- [ ] Releases: PyPI, Julia General registry and r-universe done (0.1.1); CRAN submitted 2026-11-28, in review.
+- [x] Releases: PyPI, Julia General registry, r-universe and CRAN (0.1.1; on CRAN since 2026-12-23).
 - [x] Full MIT licence text, recognised by GitHub, with a copy in each package folder.
 - [x] CHANGELOG, `CITATION.cff`, Zenodo DOI ([10.5281/zenodo.24611428](https://doi.org/10.5281/zenodo.24611428)).
 - [x] Replace the placeholder email in `r/DESCRIPTION` before any CRAN submission.

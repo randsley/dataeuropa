@@ -11,8 +11,8 @@ authors:
   - given-names: Nigel
     family-names: Randsley
     email: nigel.randsley@protonmail.com
-version: 0.1.1
-date-released: "2026-11-28"
+version: 0.1.2
+date-released: "2026-12-24"
 doi: 10.5281/zenodo.24611428
 license: MIT
 repository-code: "https://github.com/randsley/dataeuropa"

@@ -1,24 +1,23 @@
 ## Submission
 
-First submission of dataeuropa, a client for the web services of data.europa.eu, the official
-portal for European open data (Search API, Registry and SPARQL endpoint).
+An update soon after 0.1.1, because an exported function stopped working: since December 2026
+data.europa.eu refuses POST requests on its SPARQL service, so every `de_sparql()` call fails
+with HTTP 403. It now uses GET. The update also keeps a downloaded file inside the folder the
+user named, whatever name the server suggests.
+
+As asked when 0.1.1 was accepted, the Description now says in more detail what the package does,
+and explains every acronym, SPARQL included.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* This is a new release.
-* "Possibly misspelled words in DESCRIPTION: SPARQL": SPARQL is the W3C query language for RDF
-  data (https://www.w3.org/TR/sparql11-query/), the name of the portal's query endpoint.
+* "Days since last update": see above; the published version's `de_sparql()` does not work.
 
 ## Test environments
 
-* local: Windows 11, R 4.6.2 (R CMD check --as-cran, also with internet access blocked)
-* win-builder: R-devel (2026-11-17 r90926 ucrt): 1 NOTE (the two items above)
+* local: macOS (aarch64), R 4.5.2 (R CMD check --as-cran)
 * GitHub Actions: ubuntu-latest, R release (R CMD check --as-cran)
-* R-universe, version 0.1.0 (the same code except that `de_download()` then had a default
-  destination): Linux (R-devel, R-release), Windows (R-devel, R-release, R-oldrel), macOS
-  (R-release, R-oldrel)
 
 ## Web services and files
 
